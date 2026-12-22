@@ -75,7 +75,7 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 40;
+      z-index: 60;
     }
 
     .app-wrap {
@@ -606,6 +606,97 @@
       padding: 8px 12px;
     }
 
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream-soft);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold-bright);
+      cursor: pointer;
+    }
+
+    /* Tam Ekran Sonuç Ekranı */
+    .results-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(253, 224, 71, 0.16), transparent 40%),
+        linear-gradient(180deg, #0b101b 0%, #240812 52%, #120509 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      overflow-y: auto;
+    }
+
+    .results-overlay.open {
+      display: flex;
+    }
+
+    .results-board {
+      width: 100%;
+      max-width: 1040px;
+      background: linear-gradient(160deg, rgba(64, 10, 26, 0.94), rgba(16, 20, 34, 0.96));
+      border: 2px solid var(--border-ornate);
+      border-radius: 26px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .result-card {
+      background: rgba(247, 239, 226, 0.06);
+      border: 1.5px solid rgba(253, 224, 71, 0.45);
+      border-radius: 18px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .result-card .r-prize {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.35;
+    }
+
+    .result-card .r-ticket {
+      font-size: clamp(34px, 5vw, 54px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(253, 224, 71, 0.35);
+    }
+
+    .results-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -619,7 +710,7 @@
       font-size: 13px;
       font-weight: 700;
       transition: transform 0.25s ease;
-      z-index: 60;
+      z-index: 70;
       pointer-events: none;
     }
 
@@ -655,6 +746,7 @@
 
       <div class="top-controls">
         <button id="btn-sound" class="btn active" type="button">Ses: Açık</button>
+        <button id="btn-results-screen" class="btn" type="button">Sonuç Ekranı</button>
         <button id="btn-presentation" class="btn" type="button">Sunum Ekranı</button>
         <button id="btn-settings-toggle" class="btn" type="button">Ayarlar</button>
         <button id="btn-reset" class="btn" type="button">Sıfırla</button>
@@ -731,6 +823,11 @@
           <div id="prize-inputs" class="prize-list"></div>
         </div>
 
+        <label class="checkbox-row">
+          <input id="cfg-auto-results" type="checkbox" checked />
+          <span>Tüm çekiliş bitince 3 sn sonra Sonuç Ekranı açılsın</span>
+        </label>
+
         <button id="btn-apply-cfg" class="btn active" type="button">Ayarları Uygula</button>
 
         <div class="field">
@@ -777,6 +874,35 @@
     </main>
   </div>
 
+  <!-- Tam Ekran Sonuç Ekranı -->
+  <div id="results-overlay" class="results-overlay" aria-hidden="true">
+    <div class="results-board">
+      <div>
+        <div class="kicker" style="color:var(--gold-bright); font-size:12px; font-weight:800; letter-spacing:1px;">
+          ❄ 10. KALANDAR GECESİ • GENÇ ÇADER ❄
+        </div>
+        <h2 style="font-size:clamp(24px, 4vw, 38px); font-weight:900; margin-top:4px;">
+          Ödül Kazanan Hemşehrilerimiz
+        </h2>
+        <div style="font-size:13px; color:var(--cream-soft); margin-top:4px;">
+          9 Ocak 2027 • Neslişah Sultan Kültür Merkezi
+        </div>
+      </div>
+
+      <div id="results-grid" class="results-grid"></div>
+
+      <div class="mani-footer">
+        “KALANDARİS KULANDARİS, ERKEK UŞAK, DİŞİ BUZAK, VER ALLAH'IM VER, DOLSUN KÖŞE BUCAK.”
+      </div>
+
+      <div class="results-actions">
+        <button id="btn-close-results" class="btn active" type="button">Çekiliş Ekranına Dön</button>
+        <button id="btn-download-story" class="btn" type="button">Story Görseli İndir (PNG)</button>
+        <button id="btn-copy-overlay" class="btn" type="button">Sonuçları Kopyala</button>
+      </div>
+    </div>
+  </div>
+
   <audio id="local-music" preload="auto"></audio>
   <div id="toast" class="toast"></div>
 
@@ -796,6 +922,7 @@
       const cfgMax = document.getElementById("cfg-max");
       const cfgWinners = document.getElementById("cfg-winners");
       const cfgDelay = document.getElementById("cfg-delay");
+      const cfgAutoResults = document.getElementById("cfg-auto-results");
       const prizeInputs = document.getElementById("prize-inputs");
       const btnApplyCfg = document.getElementById("btn-apply-cfg");
       const cfgExclude = document.getElementById("cfg-exclude");
@@ -813,6 +940,7 @@
       let musicLoaded = false;
       let currentMusicUrl = null;
       let previewTimer = null;
+      let autoOverlayTimer = null;
 
       const prevWinnerCorner = document.getElementById("prev-winner-corner");
       const prevWinnerTitle = document.getElementById("prev-winner-title");
@@ -825,12 +953,20 @@
       const btnStart = document.getElementById("btn-start");
       const btnRedraw = document.getElementById("btn-redraw");
       const btnSound = document.getElementById("btn-sound");
+      const btnResultsScreen = document.getElementById("btn-results-screen");
       const btnPresentation = document.getElementById("btn-presentation");
       const btnSettingsToggle = document.getElementById("btn-settings-toggle");
       const settingsPanel = document.getElementById("settings-panel");
       const btnReset = document.getElementById("btn-reset");
       const btnCopy = document.getElementById("btn-copy");
       const btnDownload = document.getElementById("btn-download");
+
+      const resultsOverlay = document.getElementById("results-overlay");
+      const resultsGrid = document.getElementById("results-grid");
+      const btnCloseResults = document.getElementById("btn-close-results");
+      const btnDownloadStory = document.getElementById("btn-download-story");
+      const btnCopyOverlay = document.getElementById("btn-copy-overlay");
+
       const toastEl = document.getElementById("toast");
 
       let rollTimer = null;
@@ -1117,6 +1253,113 @@
         }
       }
 
+      function renderResultsOverlay() {
+        resultsGrid.innerHTML = "";
+        for (let i = 0; i < config.winnerCount; i++) {
+          const w = state.winners[i];
+          const card = document.createElement("div");
+          card.className = "result-card";
+          card.innerHTML = `
+            <div class="r-prize">${getWinnerTitle(i)}</div>
+            <div class="r-ticket">${w !== null ? `#${padTicket(w)}` : "—"}</div>
+          `;
+          resultsGrid.appendChild(card);
+        }
+      }
+
+      function openResultsOverlay() {
+        clearTimeout(autoOverlayTimer);
+        renderResultsOverlay();
+        resultsOverlay.classList.add("open");
+        resultsOverlay.setAttribute("aria-hidden", "false");
+      }
+
+      function closeResultsOverlay() {
+        clearTimeout(autoOverlayTimer);
+        resultsOverlay.classList.remove("open");
+        resultsOverlay.setAttribute("aria-hidden", "true");
+      }
+
+      btnResultsScreen.addEventListener("click", openResultsOverlay);
+      btnCloseResults.addEventListener("click", closeResultsOverlay);
+      btnCopyOverlay.addEventListener("click", () => btnCopy.click());
+
+      // Instagram Story (1080x1920) PNG Oluştur & İndir
+      btnDownloadStory.addEventListener("click", () => {
+        const sCanvas = document.createElement("canvas");
+        sCanvas.width = 1080;
+        sCanvas.height = 1920;
+        const c = sCanvas.getContext("2d");
+
+        // Arka plan gradient
+        const grad = c.createLinearGradient(0, 0, 0, 1920);
+        grad.addColorStop(0, "#0b101b");
+        grad.addColorStop(0.5, "#3a0918");
+        grad.addColorStop(1, "#120509");
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 1080, 1920);
+
+        // Altın çerçeve
+        c.strokeStyle = "rgba(253, 224, 71, 0.55)";
+        c.lineWidth = 6;
+        c.strokeRect(48, 48, 984, 1824);
+
+        // Başlık
+        c.textAlign = "center";
+        c.fillStyle = "#fde047";
+        c.font = "800 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        c.fillText("❄ 10. KALANDAR GECESİ • GENÇ ÇADER ❄", 540, 190);
+
+        c.fillStyle = "#f7efe2";
+        c.font = "900 58px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        c.fillText("Ödül Kazanan", 540, 290);
+        c.fillText("Hemşehrilerimiz", 540, 360);
+
+        c.fillStyle = "rgba(247, 239, 226, 0.78)";
+        c.font = "600 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        c.fillText("9 Ocak 2027 • Neslişah Sultan Kültür Merkezi", 540, 425);
+
+        // Kartlar
+        const count = config.winnerCount;
+        const startY = 500;
+        const availH = 1100;
+        const gap = Math.min(24, Math.max(12, Math.floor(140 / Math.max(1, count))));
+        const cardH = Math.min(220, Math.floor((availH - gap * (count - 1)) / Math.max(1, count)));
+
+        for (let i = 0; i < count; i++) {
+          const y = startY + i * (cardH + gap);
+          c.fillStyle = "rgba(247, 239, 226, 0.08)";
+          c.strokeStyle = "rgba(253, 224, 71, 0.6)";
+          c.lineWidth = 3;
+          c.beginPath();
+          if (c.roundRect) c.roundRect(110, y, 860, cardH, 24);
+          else c.rect(110, y, 860, cardH);
+          c.fill();
+          c.stroke();
+
+          c.fillStyle = "#fde047";
+          c.font = `800 ${Math.min(30, Math.max(20, Math.floor(cardH * 0.22)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+          c.fillText(getWinnerTitle(i).toUpperCase(), 540, y + cardH * 0.36);
+
+          const w = state.winners[i];
+          c.fillStyle = "#ffffff";
+          c.font = `900 ${Math.min(72, Math.max(36, Math.floor(cardH * 0.44)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+          c.fillText(w !== null ? `#${padTicket(w)}` : "—", 540, y + cardH * 0.8);
+        }
+
+        // Alt mani
+        c.fillStyle = "#fde047";
+        c.font = "800 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        c.fillText("“KALANDARİS KULANDARİS, ERKEK UŞAK, DİŞİ BUZAK,", 540, 1730);
+        c.fillText("VER ALLAH'IM VER, DOLSUN KÖŞE BUCAK.”", 540, 1775);
+
+        const a = document.createElement("a");
+        a.download = "kalandar-cekilis-story.png";
+        a.href = sCanvas.toDataURL("image/png");
+        a.click();
+        showToast("Story görseli indirildi!");
+      });
+
       function render() {
         winnersStrip.innerHTML = "";
         const nextIdx = getNextWinnerIndex();
@@ -1183,8 +1426,8 @@
             }
           } else {
             roundPill.textContent = `Tüm ${config.winnerCount} Hemşehrimiz Açıklandı`;
-            btnStart.textContent = "Çekiliş Tamamlandı";
-            btnStart.disabled = true;
+            btnStart.textContent = "Tüm Sonuçları Göster";
+            btnStart.disabled = false;
             const lastIdx = config.winnerCount - 1;
             const lastW = state.winners[lastIdx];
             if (lastW !== null) {
@@ -1210,6 +1453,7 @@
         }
 
         clearTimeout(rollTimer);
+        clearTimeout(autoOverlayTimer);
         state.isRunning = true;
         updatePreviousWinnerCorner(targetIdx);
 
@@ -1244,6 +1488,10 @@
             fanfare();
             burstConfetti();
             render();
+
+            if (getNextWinnerIndex() === -1 && cfgAutoResults.checked) {
+              autoOverlayTimer = setTimeout(openResultsOverlay, 3000);
+            }
           }
         }
 
@@ -1252,18 +1500,24 @@
 
       btnStart.addEventListener("click", () => {
         const nextIdx = getNextWinnerIndex();
-        if (nextIdx !== -1) startDrawForIndex(nextIdx);
+        if (nextIdx !== -1) {
+          startDrawForIndex(nextIdx);
+        } else {
+          openResultsOverlay();
+        }
       });
 
       btnRedraw.addEventListener("click", () => {
         const lastIdx = getLastDrawnIndex();
         if (lastIdx === -1 || state.isRunning) return;
+        clearTimeout(autoOverlayTimer);
         state.winners[lastIdx] = null;
         startDrawForIndex(lastIdx);
       });
 
       btnApplyCfg.addEventListener("click", () => {
         if (state.isRunning) return;
+        clearTimeout(autoOverlayTimer);
         const minVal = parseInt(cfgMin.value, 10);
         const maxVal = parseInt(cfgMax.value, 10);
         const winVal = parseInt(cfgWinners.value, 10);
@@ -1337,8 +1591,10 @@
 
       btnReset.addEventListener("click", () => {
         if (state.isRunning) return;
+        clearTimeout(autoOverlayTimer);
         stopSuspenseMusic();
         state.winners = Array(config.winnerCount).fill(null);
+        closeResultsOverlay();
         render();
         showToast("Çekiliş sıfırlandı");
       });
