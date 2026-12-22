@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>10. Kalandar Gecesi • Çekiliş Ekranı</title>
+  <style>
+    :root {
+      --bg-dark: #14070b;
+      --bg-bordo: #4a0b1d;
+      --bg-bordo-deep: #29050f;
+      --cream: #f7efe2;
+      --cream-soft: rgba(247, 239, 226, 0.85);
+      --gold: #eab308;
+      --gold-bright: #fde047;
+      --border-ornate: rgba(234, 179, 8, 0.48);
+      --glass: rgba(28, 8, 14, 0.84);
+      --win-green: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      color: var(--cream);
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 50% 14%, rgba(253, 224, 71, 0.16), transparent 36%),
+        radial-gradient(circle at 15% 85%, rgba(127, 29, 29, 0.38), transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(30, 58, 138, 0.28), transparent 50%),
+        linear-gradient(180deg, #0b101b 0%, #240812 52%, #120509 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-scenery {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.34;
+    }
+
+    .snow-dots {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 12% 18%, rgba(255,255,255,0.45) 50%, transparent 55%),
+        radial-gradient(2.5px 2.5px at 28% 42%, rgba(255,255,255,0.35) 50%, transparent 55%),
+        radial-gradient(2px 2px at 44% 12%, rgba(253,224,71,0.4) 50%, transparent 55%),
+        radial-gradient(3px 3px at 67% 28%, rgba(255,255,255,0.3) 50%, transparent 55%),
+        radial-gradient(2px 2px at 82% 16%, rgba(255,255,255,0.45) 50%, transparent 55%),
+        radial-gradient(2.5px 2.5px at 91% 52%, rgba(255,255,255,0.3) 50%, transparent 55%),
+        radial-gradient(2px 2px at 18% 72%, rgba(255,255,255,0.35) 50%, transparent 55%),
+        radial-gradient(2px 2px at 74% 76%, rgba(253,224,71,0.35) 50%, transparent 55%);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .app-wrap {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 1;
+    }
+
+    .topbar {
+      background: var(--glass);
+      border: 1px solid var(--border-ornate);
+      border-radius: 18px;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .event-title-group .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .event-title-group .main-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--cream);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border-ornate);
+      background: rgba(247, 239, 226, 0.08);
+      color: var(--cream);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(247, 239, 226, 0.16);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn.active {
+      background: rgba(234, 179, 8, 0.22);
+      color: var(--gold-bright);
+      border-color: var(--gold-bright);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    body.presentation-mode .topbar .event-title-group,
+    body.presentation-mode .settings-panel,
+    body.presentation-mode .winners-strip,
+    body.presentation-mode #btn-settings-toggle,
+    body.presentation-mode #btn-reset {
+      display: none !important;
+    }
+
+    body.presentation-mode .app-wrap {
+      max-width: 880px;
+      min-height: calc(100vh - 32px);
+      justify-content: center;
+    }
+
+    body.presentation-mode .grid {
+      grid-template-columns: 1fr;
+    }
+
+    body.presentation-mode .topbar {
+      justify-content: flex-end;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    body.presentation-mode .ticket-stage {
+      padding: 28px 26px 24px;
+    }
+
+    .ticket-stage {
+      background: linear-gradient(160deg, rgba(64, 10, 26, 0.94), rgba(16, 20, 34, 0.96));
+      border: 2px solid var(--border-ornate);
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.58), inset 0 0 0 1px rgba(247, 239, 226, 0.1);
+      position: relative;
+    }
+
+    .stage-header-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(247, 239, 226, 0.12);
+      padding-bottom: 12px;
+    }
+
+    .kalandar-emblem {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .kalandar-emblem .badge-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .kalandar-emblem .venue-line {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cream-soft);
+    }
+
+    .prev-winner-corner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(15, 23, 42, 0.85));
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .prev-winner-corner.visible {
+      display: inline-flex;
+    }
+
+    .prev-winner-corner .pw-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .prev-winner-corner .pw-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #6ee7b7;
+    }
+
+    .prev-winner-corner .pw-list {
+      font-size: 16px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .winners-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .winner-card {
+      background: rgba(247, 239, 226, 0.05);
+      border: 1px solid rgba(247, 239, 226, 0.14);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .winner-card.current {
+      border-color: var(--gold);
+      background: rgba(234, 179, 8, 0.12);
+    }
+
+    .winner-card.won {
+      border-color: rgba(16, 185, 129, 0.6);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .winner-card .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gold-bright);
+    }
+
+    .winner-card .val {
+      font-size: 24px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--cream);
+    }
+
+    .winner-card .sub {
+      font-size: 11px;
+      color: var(--cream-soft);
+    }
+
+    .ticket-display {
+      background: linear-gradient(180deg, rgba(247, 239, 226, 0.09), rgba(10, 12, 20, 0.88));
+      border: 1.5px dashed rgba(253, 224, 71, 0.58);
+      border-radius: 20px;
+      padding: 36px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .snowflake-ornament {
+      position: absolute;
+      color: rgba(253, 224, 71, 0.35);
+      font-size: 18px;
+      user-select: none;
+    }
+    .sf-tl { top: 12px; left: 16px; }
+    .sf-tr { top: 12px; right: 16px; }
+    .sf-bl { bottom: 12px; left: 16px; }
+    .sf-br { bottom: 12px; right: 16px; }
+
+    .round-pill {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      background: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.38);
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+
+    .ticket-no-label {
+      font-size: 12px;
+      letter-spacing: 2.8px;
+      text-transform: uppercase;
+      color: var(--cream-soft);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .ticket-number {
+      font-size: clamp(74px, 18vw, 134px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 4px;
+      font-variant-numeric: tabular-nums;
+      color: var(--cream);
+      text-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      user-select: none;
+    }
+
+    .ticket-number.spinning {
+      color: var(--gold-bright);
+      transform: scale(1.03);
+      transition: transform 0.08s ease;
+    }
+
+    .ticket-number.revealed {
+      color: var(--gold-bright);
+      text-shadow: 0 0 34px rgba(253, 224, 71, 0.48);
+    }
+
+    .countdown-text {
+      font-size: 14px;
+      color: var(--cream-soft);
+      min-height: 20px;
+      font-weight: 500;
+    }
+
+    .countdown-text:empty {
+      display: none;
+    }
+
+    .draw-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-start {
+      flex: 1 1 210px;
+      padding: 15px 22px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, #fde047, #eab308 55%, #ca8a04);
+      color: #1a060b;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(234, 179, 8, 0.3);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-start:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(234, 179, 8, 0.42);
+    }
+
+    .btn-start:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mani-footer {
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-weight: 800;
+      font-size: clamp(15px, 2.1vw, 18px);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      background: rgba(247, 239, 226, 0.06);
+      border: 1px solid rgba(234, 179, 8, 0.32);
+      border-radius: 14px;
+      padding: 14px 16px;
+      line-height: 1.55;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .settings-panel {
+      background: var(--glass);
+      border: 1px solid var(--border-ornate);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-heading {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      border-bottom: 1px solid rgba(247, 239, 226, 0.12);
+      padding-bottom: 10px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream-soft);
+    }
+
+    .field input[type="number"],
+    .field input[type="text"] {
+      width: 100%;
+      background: rgba(10, 12, 20, 0.78);
+      border: 1px solid rgba(247, 239, 226, 0.2);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field input[type="file"] {
+      width: 100%;
+      background: rgba(10, 12, 20, 0.78);
+      border: 1px dashed rgba(253, 224, 71, 0.45);
+      border-radius: 11px;
+      padding: 9px 10px;
+      color: var(--cream-soft);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .field input:focus {
+      border-color: var(--gold-bright);
+    }
+
+    .music-scrubber {
+      background: rgba(10, 12, 20, 0.65);
+      border: 1px solid rgba(247, 239, 226, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .music-scrubber-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .music-range {
+      width: 100%;
+      accent-color: var(--gold-bright);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .music-range:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tags-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 24px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(159, 18, 57, 0.35);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #ffe4e6;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .chip button {
+      background: none;
+      border: none;
+      color: #ffe4e6;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .pool-summary {
+      font-size: 12px;
+      color: var(--cream-soft);
+      background: rgba(247, 239, 226, 0.05);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #29050f;
+      border: 1px solid var(--gold-bright);
+      color: var(--cream);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.25s ease;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-dots" aria-hidden="true"></div>
+
+  <svg class="bg-scenery" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="600" cy="125" r="76" fill="#fde047" opacity="0.26" />
+    <circle cx="600" cy="125" r="110" fill="#fde047" opacity="0.08" />
+    <path d="M0 430 L240 250 L440 370 L690 210 L930 350 L1200 230 L1200 700 L0 700 Z" fill="#1e293b" />
+    <path d="M0 520 L310 380 L580 480 L880 350 L1200 470 L1200 700 L0 700 Z" fill="#0f172a" />
+  </svg>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-wrap">
+    <header class="topbar">
+      <div class="event-title-group">
+        <div class="kicker">Çaykara ve Dernekpazarı Kültür Yardımlaşma Derneği • Gençlik Kolları</div>
+        <div class="main-title">10. Kalandar Gecesi • Çekiliş Ekranı</div>
+      </div>
+
+      <div class="top-controls">
+        <button id="btn-sound" class="btn active" type="button">Ses: Açık</button>
+        <button id="btn-presentation" class="btn" type="button">Sunum Ekranı</button>
+        <button id="btn-settings-toggle" class="btn" type="button">Ayarlar</button>
+        <button id="btn-reset" class="btn" type="button">Sıfırla</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="ticket-stage">
+        <div class="stage-header-bar">
+          <div class="kalandar-emblem">
+            <div class="badge-line">❄ 10. Yıl Özel • Kalandar Gecesi 2027 ❄</div>
+            <div class="venue-line">9 Ocak 2027 • Neslişah Sultan Kültür Merkezi • Genç ÇADER</div>
+          </div>
+
+          <div id="prev-winner-corner" class="prev-winner-corner" aria-live="polite">
+            <div class="pw-meta">
+              <span id="prev-winner-title" class="pw-title">Önceki Talihli</span>
+              <span id="prev-winner-list" class="pw-list">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="winners-strip" class="winners-strip"></div>
+
+        <div class="ticket-display">
+          <span class="snowflake-ornament sf-tl" aria-hidden="true">❄</span>
+          <span class="snowflake-ornament sf-tr" aria-hidden="true">❄</span>
+          <span class="snowflake-ornament sf-bl" aria-hidden="true">✦</span>
+          <span class="snowflake-ornament sf-br" aria-hidden="true">✦</span>
+
+          <div id="round-pill" class="round-pill">1. Talihli Çekilişi</div>
+          <div class="ticket-no-label">Hatıra Bilet No</div>
+          <div id="ticket-number" class="ticket-number">—</div>
+          <div id="countdown-text" class="countdown-text"></div>
+        </div>
+
+        <div class="draw-actions">
+          <button id="btn-start" class="btn-start" type="button">Başlat</button>
+          <button id="btn-redraw" class="btn" type="button" disabled>Son Talihliyi Tekrar Çek</button>
+        </div>
+
+        <div class="mani-footer">
+          “KALANDARİS KULANDARİS, ERKEK UŞAK, DİŞİ BUZAK, VER ALLAH'IM VER, DOLSUN KÖŞE BUCAK.”
+        </div>
+      </section>
+
+      <aside id="settings-panel" class="settings-panel">
+        <div class="panel-heading">Çekiliş Ayarları (Manuel)</div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="cfg-min">Başlangıç Bilet No</label>
+            <input id="cfg-min" type="number" value="0" min="0" />
+          </div>
+          <div class="field">
+            <label for="cfg-max">Bitiş Bilet No</label>
+            <input id="cfg-max" type="number" value="500" min="0" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="cfg-winners">Kazanan Sayısı</label>
+            <input id="cfg-winners" type="number" value="2" min="1" max="50" />
+          </div>
+          <div class="field">
+            <label for="cfg-delay">Açıklanma Süresi (sn)</label>
+            <input id="cfg-delay" type="number" value="3" min="0.5" max="15" step="0.5" />
+          </div>
+        </div>
+
+        <button id="btn-apply-cfg" class="btn active" type="button">Ayarları Uygula</button>
+
+        <div class="field">
+          <label for="cfg-exclude">Çekiliş Dışı Bilet Numaraları</label>
+          <div class="inline-row">
+            <input id="cfg-exclude" type="text" placeholder="Örn: 0, 12, 85" inputmode="numeric" />
+            <button id="btn-add-exclude" class="btn" type="button">Ekle</button>
+          </div>
+        </div>
+
+        <div id="exclude-chips" class="tags-box"></div>
+
+        <div class="field">
+          <label for="cfg-music">Kura Müziği Seç (.mp3 / .m4a / .wav)</label>
+          <input id="cfg-music" type="file" accept="audio/*" />
+          <small id="music-status" style="font-size:11px; color:var(--cream-soft);">Henüz müzik dosyası seçilmedi.</small>
+        </div>
+
+        <div class="music-scrubber">
+          <div class="music-scrubber-top">
+            <span>Giriş Noktası Çubuğu</span>
+            <span id="music-time-label">00:00 / 00:00</span>
+          </div>
+          <input id="cfg-music-bar" class="music-range" type="range" min="0" max="100" value="0" step="0.5" disabled />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="cfg-music-start">Müzik Başlangıç (sn)</label>
+            <input id="cfg-music-start" type="number" value="0" min="0" step="0.5" />
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <button id="btn-music-preview" class="btn" type="button">Bu Saniyeden Test Et</button>
+          </div>
+        </div>
+
+        <div id="pool-summary" class="pool-summary"></div>
+
+        <div class="inline-row">
+          <button id="btn-copy" class="btn" type="button" style="flex:1;">Sonuçları Kopyala</button>
+          <button id="btn-download" class="btn" type="button" style="flex:1;">.TXT İndir</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <audio id="local-music" preload="auto"></audio>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const config = { min: 0, max: 500, winnerCount: 2, delaySec: 3, musicStartSec: 0 };
+      const state = {
+        winners: [null, null],
+        excluded: new Set(),
+        isRunning: false,
+        sound: true,
+        presentation: false
+      };
+
+      const cfgMin = document.getElementById("cfg-min");
+      const cfgMax = document.getElementById("cfg-max");
+      const cfgWinners = document.getElementById("cfg-winners");
+      const cfgDelay = document.getElementById("cfg-delay");
+      const btnApplyCfg = document.getElementById("btn-apply-cfg");
+      const cfgExclude = document.getElementById("cfg-exclude");
+      const btnAddExclude = document.getElementById("btn-add-exclude");
+      const excludeChips = document.getElementById("exclude-chips");
+      const poolSummary = document.getElementById("pool-summary");
+
+      const cfgMusic = document.getElementById("cfg-music");
+      const cfgMusicBar = document.getElementById("cfg-music-bar");
+      const musicTimeLabel = document.getElementById("music-time-label");
+      const cfgMusicStart = document.getElementById("cfg-music-start");
+      const btnMusicPreview = document.getElementById("btn-music-preview");
+      const musicStatus = document.getElementById("music-status");
+      const localMusic = document.getElementById("local-music");
+      let musicLoaded = false;
+      let currentMusicUrl = null;
+      let previewTimer = null;
+
+      const prevWinnerCorner = document.getElementById("prev-winner-corner");
+      const prevWinnerTitle = document.getElementById("prev-winner-title");
+      const prevWinnerList = document.getElementById("prev-winner-list");
+
+      const winnersStrip = document.getElementById("winners-strip");
+      const roundPill = document.getElementById("round-pill");
+      const ticketNumber = document.getElementById("ticket-number");
+      const countdownText = document.getElementById("countdown-text");
+      const btnStart = document.getElementById("btn-start");
+      const btnRedraw = document.getElementById("btn-redraw");
+      const btnSound = document.getElementById("btn-sound");
+      const btnPresentation = document.getElementById("btn-presentation");
+      const btnSettingsToggle = document.getElementById("btn-settings-toggle");
+      const settingsPanel = document.getElementById("settings-panel");
+      const btnReset = document.getElementById("btn-reset");
+      const btnCopy = document.getElementById("btn-copy");
+      const btnDownload = document.getElementById("btn-download");
+      const toastEl = document.getElementById("toast");
+
+      let rollTimer = null;
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return "00:00";
+        const total = Math.floor(sec);
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function syncMusicControls(startSec) {
+        const hasDur = Number.isFinite(localMusic.duration) && localMusic.duration > 0;
+        const maxSec = hasDur ? Math.max(0, localMusic.duration - 0.5) : Math.max(startSec, 100);
+        const clamped = Math.max(0, Math.min(startSec, maxSec));
+
+        config.musicStartSec = clamped;
+        cfgMusicStart.value = clamped;
+        cfgMusicBar.max = hasDur ? localMusic.duration.toFixed(1) : Math.max(100, clamped);
+        cfgMusicBar.value = clamped;
+        cfgMusicBar.disabled = !musicLoaded;
+
+        const durLabel = hasDur ? formatTime(localMusic.duration) : "00:00";
+        musicTimeLabel.textContent = `${formatTime(clamped)} / ${durLabel}`;
+      }
+
+      function getMusicStartSec() {
+        const val = parseFloat(cfgMusicStart.value);
+        if (Number.isNaN(val) || val < 0) return 0;
+        if (Number.isFinite(localMusic.duration) && localMusic.duration > 0) {
+          return Math.min(val, Math.max(0, localMusic.duration - 0.5));
+        }
+        return val;
+      }
+
+      cfgMusic.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (currentMusicUrl) URL.revokeObjectURL(currentMusicUrl);
+        currentMusicUrl = URL.createObjectURL(file);
+        localMusic.src = currentMusicUrl;
+        localMusic.load();
+        musicLoaded = true;
+        musicStatus.textContent = `Seçilen: ${file.name}`;
+        cfgMusicBar.disabled = false;
+        syncMusicControls(0);
+        showToast("Müzik yüklendi");
+      });
+
+      localMusic.addEventListener("loadedmetadata", () => {
+        syncMusicControls(getMusicStartSec());
+        render();
+      });
+
+      cfgMusicBar.addEventListener("input", () => {
+        const val = parseFloat(cfgMusicBar.value) || 0;
+        syncMusicControls(val);
+        render();
+      });
+
+      cfgMusicStart.addEventListener("change", () => {
+        syncMusicControls(getMusicStartSec());
+        render();
+      });
+
+      function seekAndPlayMusic(startSec) {
+        if (!state.sound || !musicLoaded) return;
+        clearTimeout(previewTimer);
+        const applySeek = () => {
+          const target = Math.max(0, startSec);
+          if (Number.isFinite(localMusic.duration) && localMusic.duration > 0) {
+            localMusic.currentTime = Math.min(target, Math.max(0, localMusic.duration - 0.5));
+          } else {
+            localMusic.currentTime = target;
+          }
+          localMusic.volume = 0.85;
+          const p = localMusic.play();
+          if (p && p.catch) p.catch(() => {});
+        };
+
+        if (localMusic.readyState >= 1) {
+          applySeek();
+        } else {
+          localMusic.addEventListener("loadedmetadata", applySeek, { once: true });
+        }
+      }
+
+      function playSuspenseMusic() {
+        syncMusicControls(getMusicStartSec());
+        seekAndPlayMusic(config.musicStartSec);
+      }
+
+      function stopSuspenseMusic() {
+        clearTimeout(previewTimer);
+        try {
+          localMusic.pause();
+          localMusic.currentTime = config.musicStartSec;
+        } catch (_) {}
+      }
+
+      btnMusicPreview.addEventListener("click", () => {
+        if (!musicLoaded) {
+          showToast("Önce bir müzik dosyası seçin");
+          return;
+        }
+        syncMusicControls(getMusicStartSec());
+        seekAndPlayMusic(config.musicStartSec);
+        showToast(`${formatTime(config.musicStartSec)} noktasından dinleniyor`);
+        previewTimer = setTimeout(() => {
+          if (!state.isRunning) stopSuspenseMusic();
+        }, 4000);
+      });
+
+      let audioCtx = null;
+      function beep(freq = 540, dur = 0.04, gainVal = 0.07, type = "triangle") {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      function fanfare() {
+        if (!state.sound) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          setTimeout(() => beep(f, 0.24, 0.13, "sine"), idx * 90);
+        });
+      }
+
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      let confetti = [];
+      function onResize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", onResize);
+      onResize();
+
+      function burstConfetti() {
+        const colors = ["#fde047", "#eab308", "#fb7185", "#f7efe2", "#34d399", "#60a5fa"];
+        for (let i = 0; i < 110; i++) {
+          confetti.push({
+            x: canvas.width / 2 + (Math.random() - 0.5) * 180,
+            y: canvas.height * 0.42,
+            vx: (Math.random() - 0.5) * 14,
+            vy: Math.random() * -12 - 3,
+            w: Math.random() * 8 + 4,
+            h: Math.random() * 5 + 3,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 12,
+            life: 115
+          });
+        }
+      }
+
+      function loopConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confetti = confetti.filter(p => p.life > 0);
+        for (const p of confetti) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35;
+          p.rot += p.vRot;
+          p.life--;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        requestAnimationFrame(loopConfetti);
+      }
+      loopConfetti();
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2300);
+      }
+
+      function padTicket(n) {
+        const width = Math.max(3, String(config.max).length);
+        return String(n).padStart(width, "0");
+      }
+
+      function getPool() {
+        const list = [];
+        for (let i = config.min; i <= config.max; i++) {
+          if (state.excluded.has(i)) continue;
+          if (state.winners.includes(i)) continue;
+          list.push(i);
+        }
+        return list;
+      }
+
+      function randomIndex(maxLen) {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          return buf[0] % maxLen;
+        }
+        return Math.floor(Math.random() * maxLen);
+      }
+
+      function getNextWinnerIndex() {
+        return state.winners.findIndex(w => w === null);
+      }
+
+      function getLastDrawnIndex() {
+        for (let i = state.winners.length - 1; i >= 0; i--) {
+          if (state.winners[i] !== null) return i;
+        }
+        return -1;
+      }
+
+      function updatePreviousWinnerCorner(activeIdx) {
+        const previousItems = [];
+        for (let i = 0; i < state.winners.length; i++) {
+          if (state.winners[i] !== null && i !== activeIdx) {
+            previousItems.push(`${i + 1}. Talihli: #${padTicket(state.winners[i])}`);
+          }
+        }
+        if (previousItems.length > 0) {
+          prevWinnerCorner.classList.add("visible");
+          prevWinnerTitle.textContent = previousItems.length === 1 ? "Önceki Talihli" : "Önceki Talihliler";
+          prevWinnerList.textContent = previousItems.join("  •  ");
+        } else {
+          prevWinnerCorner.classList.remove("visible");
+          prevWinnerList.textContent = "—";
+        }
+      }
+
+      function render() {
+        winnersStrip.innerHTML = "";
+        const nextIdx = getNextWinnerIndex();
+
+        for (let i = 0; i < config.winnerCount; i++) {
+          const w = state.winners[i];
+          const card = document.createElement("div");
+          let cls = "winner-card";
+          let statusLabel = "Bekliyor";
+          if (w !== null) {
+            cls += " won";
+            statusLabel = "Açıklandı";
+          } else if (i === nextIdx) {
+            cls += " current";
+            statusLabel = "Sırada";
+          }
+          card.className = cls;
+          card.innerHTML = `
+            <div class="lbl">${i + 1}. Talihli</div>
+            <div class="val">${w !== null ? padTicket(w) : "—"}</div>
+            <div class="sub">${statusLabel}</div>
+          `;
+          winnersStrip.appendChild(card);
+        }
+
+        const totalRange = config.max - config.min + 1;
+        const excludedInRange = Array.from(state.excluded).filter(n => n >= config.min && n <= config.max).length;
+        const wonCount = state.winners.filter(v => v !== null).length;
+        const activeCount = Math.max(0, totalRange - excludedInRange - wonCount);
+
+        poolSummary.textContent =
+          `Aralık: ${config.min} – ${config.max} (${totalRange} bilet) • Dışarıda: ${excludedInRange} • Aktif: ${activeCount} • Süre: ${config.delaySec} sn • Müzik Giriş: ${formatTime(config.musicStartSec)}`;
+
+        excludeChips.innerHTML = "";
+        Array.from(state.excluded).sort((a, b) => a - b).forEach(num => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.innerHTML = `${padTicket(num)} <button type="button" aria-label="Kaldır">&times;</button>`;
+          chip.querySelector("button").addEventListener("click", () => {
+            if (state.isRunning) return;
+            state.excluded.delete(num);
+            render();
+          });
+          excludeChips.appendChild(chip);
+        });
+
+        if (!state.isRunning) {
+          ticketNumber.classList.remove("spinning");
+          if (nextIdx !== -1) {
+            roundPill.textContent = `${nextIdx + 1}. Talihli Çekilişi (${config.min}–${config.max})`;
+            btnStart.textContent = `${nextIdx + 1}. Talihliyi Başlat`;
+            btnStart.disabled = activeCount === 0;
+            if (nextIdx === 0) {
+              ticketNumber.textContent = "—";
+              ticketNumber.classList.remove("revealed");
+              countdownText.textContent = "";
+              updatePreviousWinnerCorner(-1);
+            } else {
+              const prev = state.winners[nextIdx - 1];
+              ticketNumber.textContent = padTicket(prev);
+              ticketNumber.classList.add("revealed");
+              countdownText.textContent = `${nextIdx}. Talihli Bilet No: #${padTicket(prev)}`;
+              updatePreviousWinnerCorner(nextIdx - 1);
+            }
+          } else {
+            roundPill.textContent = `Tüm ${config.winnerCount} Talihli Açıklandı`;
+            btnStart.textContent = "Çekiliş Tamamlandı";
+            btnStart.disabled = true;
+            const lastIdx = config.winnerCount - 1;
+            const lastW = state.winners[lastIdx];
+            if (lastW !== null) {
+              ticketNumber.textContent = padTicket(lastW);
+              ticketNumber.classList.add("revealed");
+              countdownText.textContent = `${lastIdx + 1}. Talihli Bilet No: #${padTicket(lastW)}`;
+            } else {
+              countdownText.textContent = "";
+            }
+            updatePreviousWinnerCorner(lastIdx);
+          }
+        }
+
+        btnRedraw.disabled = state.isRunning || getLastDrawnIndex() === -1;
+      }
+
+      function startDrawForIndex(targetIdx) {
+        if (state.isRunning) return;
+        const pool = getPool();
+        if (pool.length === 0) {
+          showToast("Çekilecek aktif bilet kalmadı!");
+          return;
+        }
+
+        clearTimeout(rollTimer);
+        state.isRunning = true;
+        updatePreviousWinnerCorner(targetIdx);
+
+        ticketNumber.classList.remove("revealed");
+        ticketNumber.classList.add("spinning");
+        roundPill.textContent = `${targetIdx + 1}. Talihli Belirleniyor...`;
+        countdownText.textContent = "";
+        btnStart.disabled = true;
+        btnRedraw.disabled = true;
+
+        playSuspenseMusic();
+
+        const chosenWinner = pool[randomIndex(pool.length)];
+        const totalMs = Math.max(400, Number(config.delaySec) * 1000);
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          if (elapsed < totalMs) {
+            const previewNum = pool[Math.floor(Math.random() * pool.length)];
+            ticketNumber.textContent = padTicket(previewNum);
+            if (!musicLoaded) beep(360 + (elapsed / totalMs) * 420, 0.03, 0.04);
+            rollTimer = setTimeout(() => requestAnimationFrame(step), 55);
+          } else {
+            stopSuspenseMusic();
+            ticketNumber.textContent = padTicket(chosenWinner);
+            ticketNumber.classList.remove("spinning");
+            ticketNumber.classList.add("revealed");
+            state.winners[targetIdx] = chosenWinner;
+            state.isRunning = false;
+            countdownText.textContent = `${targetIdx + 1}. Talihli Bilet No: #${padTicket(chosenWinner)}`;
+            fanfare();
+            burstConfetti();
+            render();
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      btnStart.addEventListener("click", () => {
+        const nextIdx = getNextWinnerIndex();
+        if (nextIdx !== -1) startDrawForIndex(nextIdx);
+      });
+
+      btnRedraw.addEventListener("click", () => {
+        const lastIdx = getLastDrawnIndex();
+        if (lastIdx === -1 || state.isRunning) return;
+        state.winners[lastIdx] = null;
+        startDrawForIndex(lastIdx);
+      });
+
+      btnApplyCfg.addEventListener("click", () => {
+        if (state.isRunning) return;
+        const minVal = parseInt(cfgMin.value, 10);
+        const maxVal = parseInt(cfgMax.value, 10);
+        const winVal = parseInt(cfgWinners.value, 10);
+        const delayVal = parseFloat(cfgDelay.value);
+
+        if (Number.isNaN(minVal) || Number.isNaN(maxVal) || minVal > maxVal) {
+          showToast("Geçerli bir başlangıç ve bitiş numarası girin");
+          return;
+        }
+        if (Number.isNaN(winVal) || winVal < 1) {
+          showToast("Kazanan sayısı en az 1 olmalı");
+          return;
+        }
+        config.min = minVal;
+        config.max = maxVal;
+        config.winnerCount = winVal;
+        config.delaySec = Number.isNaN(delayVal) || delayVal < 0 ? 0 : delayVal;
+        syncMusicControls(getMusicStartSec());
+
+        state.winners = Array(config.winnerCount).fill(null);
+        render();
+        showToast("Ayarlar güncellendi ve çekiliş hazırlandı");
+      });
+
+      function addExcludes() {
+        const raw = cfgExclude.value.trim();
+        if (!raw) return;
+        const tokens = raw.split(/[\s,;]+/);
+        let added = 0;
+        for (const t of tokens) {
+          const n = Number(t);
+          if (Number.isInteger(n) && n >= 0) {
+            state.excluded.add(n);
+            added++;
+          }
+        }
+        cfgExclude.value = "";
+        render();
+        if (added > 0) showToast(`${added} bilet çekiliş dışı bırakıldı`);
+      }
+
+      btnAddExclude.addEventListener("click", addExcludes);
+      cfgExclude.addEventListener("keydown", e => {
+        if (e.key === "Enter") addExcludes();
+      });
+
+      btnSound.addEventListener("click", () => {
+        state.sound = !state.sound;
+        btnSound.classList.toggle("active", state.sound);
+        btnSound.textContent = state.sound ? "Ses: Açık" : "Ses: Kapalı";
+        if (!state.sound) stopSuspenseMusic();
+      });
+
+      btnPresentation.addEventListener("click", () => {
+        state.presentation = !state.presentation;
+        document.body.classList.toggle("presentation-mode", state.presentation);
+        btnPresentation.classList.toggle("active", state.presentation);
+        btnPresentation.textContent = state.presentation ? "Ayarlara Dön" : "Sunum Ekranı";
+      });
+
+      btnSettingsToggle.addEventListener("click", () => {
+        const isHidden = settingsPanel.style.display === "none";
+        settingsPanel.style.display = isHidden ? "flex" : "none";
+        btnSettingsToggle.classList.toggle("active", isHidden);
+      });
+
+      btnReset.addEventListener("click", () => {
+        if (state.isRunning) return;
+        stopSuspenseMusic();
+        state.winners = Array(config.winnerCount).fill(null);
+        render();
+        showToast("Çekiliş sıfırlandı");
+      });
+
+      function buildResultText() {
+        const lines = [
+          "10. Kalandar Gecesi • Genç ÇADER",
+          `Bilet Aralığı: ${config.min} - ${config.max}`,
+          "----------------------------------------"
+        ];
+        for (let i = 0; i < config.winnerCount; i++) {
+          const w = state.winners[i];
+          lines.push(`${i + 1}. Talihli Bilet No: ${w !== null ? padTicket(w) : "Henüz çekilmedi"}`);
+        }
+        return lines.join("\n");
+      }
+
+      btnCopy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(buildResultText());
+          showToast("Sonuçlar panoya kopyalandı");
+        } catch (_) {
+          showToast("Kopyalama desteklenmedi");
+        }
+      });
+
+      btnDownload.addEventListener("click", () => {
+        const blob = new Blob([buildResultText()], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "kalandar-cekilis-sonuclari.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
