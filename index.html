@@ -247,6 +247,7 @@
       border-radius: 14px;
       padding: 8px 14px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      max-width: 100%;
     }
 
     .prev-winner-corner.visible {
@@ -268,7 +269,7 @@
     }
 
     .prev-winner-corner .pw-list {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
@@ -276,7 +277,7 @@
 
     .winners-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
     }
 
@@ -304,8 +305,9 @@
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       color: var(--gold-bright);
+      line-height: 1.3;
     }
 
     .winner-card .val {
@@ -345,13 +347,14 @@
     .sf-br { bottom: 12px; right: 16px; }
 
     .round-pill {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--gold-bright);
       background: rgba(234, 179, 8, 0.15);
       border: 1px solid rgba(234, 179, 8, 0.38);
-      padding: 6px 16px;
+      padding: 6px 18px;
       border-radius: 999px;
+      max-width: 100%;
     }
 
     .ticket-no-label {
@@ -386,10 +389,10 @@
     }
 
     .countdown-text {
-      font-size: 14px;
+      font-size: 15px;
       color: var(--cream-soft);
       min-height: 20px;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .countdown-text:empty {
@@ -505,6 +508,29 @@
 
     .field input:focus {
       border-color: var(--gold-bright);
+    }
+
+    .prize-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(10, 12, 20, 0.55);
+      border: 1px solid rgba(247, 239, 226, 0.14);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .prize-row {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .prize-row span {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-bright);
     }
 
     .music-scrubber {
@@ -645,7 +671,7 @@
 
           <div id="prev-winner-corner" class="prev-winner-corner" aria-live="polite">
             <div class="pw-meta">
-              <span id="prev-winner-title" class="pw-title">Önceki Talihli</span>
+              <span id="prev-winner-title" class="pw-title">Önceki Kazanan</span>
               <span id="prev-winner-list" class="pw-list">—</span>
             </div>
           </div>
@@ -659,7 +685,7 @@
           <span class="snowflake-ornament sf-bl" aria-hidden="true">✦</span>
           <span class="snowflake-ornament sf-br" aria-hidden="true">✦</span>
 
-          <div id="round-pill" class="round-pill">1. Talihli Çekilişi</div>
+          <div id="round-pill" class="round-pill">1. Hemşehrimiz</div>
           <div class="ticket-no-label">Hatıra Bilet No</div>
           <div id="ticket-number" class="ticket-number">—</div>
           <div id="countdown-text" class="countdown-text"></div>
@@ -667,7 +693,7 @@
 
         <div class="draw-actions">
           <button id="btn-start" class="btn-start" type="button">Başlat</button>
-          <button id="btn-redraw" class="btn" type="button" disabled>Son Talihliyi Tekrar Çek</button>
+          <button id="btn-redraw" class="btn" type="button" disabled>Son Hemşehrimizi Tekrar Çek</button>
         </div>
 
         <div class="mani-footer">
@@ -698,6 +724,11 @@
             <label for="cfg-delay">Açıklanma Süresi (sn)</label>
             <input id="cfg-delay" type="number" value="3" min="0.5" max="15" step="0.5" />
           </div>
+        </div>
+
+        <div class="field">
+          <label>Ödül İsimleri (Boşsa "1. Hemşehrimiz" yazar)</label>
+          <div id="prize-inputs" class="prize-list"></div>
         </div>
 
         <button id="btn-apply-cfg" class="btn active" type="button">Ayarları Uygula</button>
@@ -754,6 +785,7 @@
       const config = { min: 0, max: 500, winnerCount: 2, delaySec: 3, musicStartSec: 0 };
       const state = {
         winners: [null, null],
+        prizes: ["", ""],
         excluded: new Set(),
         isRunning: false,
         sound: true,
@@ -764,6 +796,7 @@
       const cfgMax = document.getElementById("cfg-max");
       const cfgWinners = document.getElementById("cfg-winners");
       const cfgDelay = document.getElementById("cfg-delay");
+      const prizeInputs = document.getElementById("prize-inputs");
       const btnApplyCfg = document.getElementById("btn-apply-cfg");
       const cfgExclude = document.getElementById("cfg-exclude");
       const btnAddExclude = document.getElementById("btn-add-exclude");
@@ -801,6 +834,45 @@
       const toastEl = document.getElementById("toast");
 
       let rollTimer = null;
+
+      function getWinnerTitle(index) {
+        const raw = (state.prizes[index] || "").trim();
+        if (raw) {
+          if (/kazanan\s+hemşehrimiz/i.test(raw)) return raw;
+          return `${raw} Kazanan Hemşehrimiz`;
+        }
+        return `${index + 1}. Hemşehrimiz`;
+      }
+
+      function renderPrizeInputs(count) {
+        const currentValues = Array.from(prizeInputs.querySelectorAll("input")).map(inp => inp.value);
+        prizeInputs.innerHTML = "";
+        for (let i = 0; i < count; i++) {
+          const row = document.createElement("div");
+          row.className = "prize-row";
+          const lbl = document.createElement("span");
+          lbl.textContent = `${i + 1}. Ödül:`;
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.placeholder = `${i + 1}. Hemşehrimiz`;
+          inp.value = currentValues[i] !== undefined ? currentValues[i] : (state.prizes[i] || "");
+          inp.dataset.index = String(i);
+          inp.addEventListener("input", () => {
+            state.prizes[i] = inp.value;
+            if (!state.isRunning) render();
+          });
+          row.appendChild(lbl);
+          row.appendChild(inp);
+          prizeInputs.appendChild(row);
+        }
+      }
+
+      cfgWinners.addEventListener("input", () => {
+        const n = parseInt(cfgWinners.value, 10);
+        if (Number.isInteger(n) && n >= 1 && n <= 50) {
+          renderPrizeInputs(n);
+        }
+      });
 
       function formatTime(sec) {
         if (!Number.isFinite(sec) || sec < 0) return "00:00";
@@ -1032,12 +1104,12 @@
         const previousItems = [];
         for (let i = 0; i < state.winners.length; i++) {
           if (state.winners[i] !== null && i !== activeIdx) {
-            previousItems.push(`${i + 1}. Talihli: #${padTicket(state.winners[i])}`);
+            previousItems.push(`${getWinnerTitle(i)}: #${padTicket(state.winners[i])}`);
           }
         }
         if (previousItems.length > 0) {
           prevWinnerCorner.classList.add("visible");
-          prevWinnerTitle.textContent = previousItems.length === 1 ? "Önceki Talihli" : "Önceki Talihliler";
+          prevWinnerTitle.textContent = previousItems.length === 1 ? "Önceki Kazanan" : "Önceki Kazananlar";
           prevWinnerList.textContent = previousItems.join("  •  ");
         } else {
           prevWinnerCorner.classList.remove("visible");
@@ -1063,7 +1135,7 @@
           }
           card.className = cls;
           card.innerHTML = `
-            <div class="lbl">${i + 1}. Talihli</div>
+            <div class="lbl">${getWinnerTitle(i)}</div>
             <div class="val">${w !== null ? padTicket(w) : "—"}</div>
             <div class="sub">${statusLabel}</div>
           `;
@@ -1094,8 +1166,8 @@
         if (!state.isRunning) {
           ticketNumber.classList.remove("spinning");
           if (nextIdx !== -1) {
-            roundPill.textContent = `${nextIdx + 1}. Talihli Çekilişi (${config.min}–${config.max})`;
-            btnStart.textContent = `${nextIdx + 1}. Talihliyi Başlat`;
+            roundPill.textContent = `${getWinnerTitle(nextIdx)} (${config.min}–${config.max})`;
+            btnStart.textContent = `${getWinnerTitle(nextIdx)} İçin Başlat`;
             btnStart.disabled = activeCount === 0;
             if (nextIdx === 0) {
               ticketNumber.textContent = "—";
@@ -1106,11 +1178,11 @@
               const prev = state.winners[nextIdx - 1];
               ticketNumber.textContent = padTicket(prev);
               ticketNumber.classList.add("revealed");
-              countdownText.textContent = `${nextIdx}. Talihli Bilet No: #${padTicket(prev)}`;
+              countdownText.textContent = `${getWinnerTitle(nextIdx - 1)} • Bilet No: #${padTicket(prev)}`;
               updatePreviousWinnerCorner(nextIdx - 1);
             }
           } else {
-            roundPill.textContent = `Tüm ${config.winnerCount} Talihli Açıklandı`;
+            roundPill.textContent = `Tüm ${config.winnerCount} Hemşehrimiz Açıklandı`;
             btnStart.textContent = "Çekiliş Tamamlandı";
             btnStart.disabled = true;
             const lastIdx = config.winnerCount - 1;
@@ -1118,7 +1190,7 @@
             if (lastW !== null) {
               ticketNumber.textContent = padTicket(lastW);
               ticketNumber.classList.add("revealed");
-              countdownText.textContent = `${lastIdx + 1}. Talihli Bilet No: #${padTicket(lastW)}`;
+              countdownText.textContent = `${getWinnerTitle(lastIdx)} • Bilet No: #${padTicket(lastW)}`;
             } else {
               countdownText.textContent = "";
             }
@@ -1143,7 +1215,7 @@
 
         ticketNumber.classList.remove("revealed");
         ticketNumber.classList.add("spinning");
-        roundPill.textContent = `${targetIdx + 1}. Talihli Belirleniyor...`;
+        roundPill.textContent = `${getWinnerTitle(targetIdx)} Belirleniyor...`;
         countdownText.textContent = "";
         btnStart.disabled = true;
         btnRedraw.disabled = true;
@@ -1168,7 +1240,7 @@
             ticketNumber.classList.add("revealed");
             state.winners[targetIdx] = chosenWinner;
             state.isRunning = false;
-            countdownText.textContent = `${targetIdx + 1}. Talihli Bilet No: #${padTicket(chosenWinner)}`;
+            countdownText.textContent = `${getWinnerTitle(targetIdx)} • Bilet No: #${padTicket(chosenWinner)}`;
             fanfare();
             burstConfetti();
             render();
@@ -1205,6 +1277,10 @@
           showToast("Kazanan sayısı en az 1 olmalı");
           return;
         }
+
+        const currentInputs = Array.from(prizeInputs.querySelectorAll("input")).map(inp => inp.value);
+        state.prizes = Array.from({ length: winVal }, (_, i) => currentInputs[i] ?? state.prizes[i] ?? "");
+
         config.min = minVal;
         config.max = maxVal;
         config.winnerCount = winVal;
@@ -1212,6 +1288,7 @@
         syncMusicControls(getMusicStartSec());
 
         state.winners = Array(config.winnerCount).fill(null);
+        renderPrizeInputs(config.winnerCount);
         render();
         showToast("Ayarlar güncellendi ve çekiliş hazırlandı");
       });
@@ -1274,7 +1351,7 @@
         ];
         for (let i = 0; i < config.winnerCount; i++) {
           const w = state.winners[i];
-          lines.push(`${i + 1}. Talihli Bilet No: ${w !== null ? padTicket(w) : "Henüz çekilmedi"}`);
+          lines.push(`${getWinnerTitle(i)}: ${w !== null ? `#${padTicket(w)}` : "Henüz çekilmedi"}`);
         }
         return lines.join("\n");
       }
@@ -1298,6 +1375,7 @@
         URL.revokeObjectURL(url);
       });
 
+      renderPrizeInputs(config.winnerCount);
       render();
     })();
   </script>
